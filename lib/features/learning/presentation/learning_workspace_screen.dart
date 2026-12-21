@@ -126,15 +126,33 @@ class _LearningWorkspaceScreenState
           : savedData?.watchHistory?.currentTime,
     );
 
-    ref
-        .read(learningRepositoryProvider)
-        .syncCourseProgress(
-          courseId: widget.courseId,
-          currentLesson: {
-            'lessonId': lesson.id,
-            if (lesson.moduleTitle != null) 'moduleTitle': lesson.moduleTitle,
-          },
-        );
+    unawaited(
+      _safeSyncProgress(
+        currentLesson: {
+          'lessonId': lesson.id,
+          if (lesson.moduleTitle != null) 'moduleTitle': lesson.moduleTitle,
+        },
+      ),
+    );
+  }
+
+  Future<void> _safeSyncProgress({
+    Map<String, dynamic>? currentLesson,
+    Map<String, dynamic>? completedLesson,
+    Map<String, dynamic>? lessonData,
+  }) async {
+    try {
+      await ref
+          .read(learningRepositoryProvider)
+          .syncCourseProgress(
+            courseId: widget.courseId,
+            currentLesson: currentLesson,
+            completedLesson: completedLesson,
+            lessonData: lessonData,
+          );
+    } catch (_) {
+      // Progress sync failures are non-fatal; keep learning flow uninterrupted.
+    }
   }
 
   PurchasedCourse? _findPurchasedCourse() {
@@ -317,6 +335,13 @@ class _LearningWorkspaceScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not mark lesson completed. Please try again.'),
+        ),
+      );
     }
   }
 
@@ -517,20 +542,18 @@ class _LearningWorkspaceScreenState
       _activeTranscriptName = result.transcriptName;
     });
 
-    await ref
-        .read(learningRepositoryProvider)
-        .syncCourseProgress(
-          courseId: widget.courseId,
-          lessonData: {
-            'lessonId': lesson.id,
-            'data': {
-              'celebrity': celebrity,
-              'aiVideoUrl': result.videoUrl,
-              if (result.transcriptName != null)
-                'transcriptName': result.transcriptName,
-            },
-          },
-        );
+    await _safeSyncProgress(
+      lessonData: {
+        'lessonId': lesson.id,
+        'data': {
+          'celebrity': celebrity,
+          'aiVideoUrl': result.videoUrl,
+          if (result.transcriptName != null)
+            'transcriptName': result.transcriptName,
+        },
+      },
+    );
+    if (!mounted) return;
 
     if (result.transcriptName != null && result.transcriptName!.isNotEmpty) {
       await _loadTranscript(result.transcriptName!, lessonId: lesson.id);

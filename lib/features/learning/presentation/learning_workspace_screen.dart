@@ -53,6 +53,7 @@ class _LearningWorkspaceScreenState
 
   VideoPlayerController? _videoController;
   ChewieController? _chewieController;
+  int _playerEpoch = 0;
   String? _videoError;
   bool _isInitializingVideo = false;
   bool _isGeneratingAiVideo = false;
@@ -65,6 +66,7 @@ class _LearningWorkspaceScreenState
 
   @override
   void dispose() {
+    _playerEpoch++;
     _pollingTimer?.cancel();
     _watchSyncTimer?.cancel();
     _rateLimitTimer?.cancel();
@@ -165,12 +167,13 @@ class _LearningWorkspaceScreenState
   }
 
   Future<void> _initializePlayer(String rawUrl, {double? seekSeconds}) async {
+    final epoch = ++_playerEpoch;
     _watchSyncTimer?.cancel();
     _disposeVideoControllers();
     final resolved = EnvConfig.resolveMediaUrl(rawUrl);
 
     if (resolved == null || resolved.isEmpty) {
-      if (mounted) {
+      if (mounted && epoch == _playerEpoch) {
         setState(() {
           _activeVideoUrl = null;
           _isInitializingVideo = false;
@@ -185,8 +188,13 @@ class _LearningWorkspaceScreenState
       _videoError = null;
     });
 
+    VideoPlayerController? pendingVideoCtrl;
+    ChewieController? pendingChewieCtrl;
+    var videoInitialized = false;
     try {
       final token = await ref.read(tokenStorageProvider).readToken();
+      if (!mounted || epoch != _playerEpoch) return;
+
       final headers = <String, String>{};
       if (resolved.contains('/api/ai/video/') &&
           token != null &&
@@ -198,12 +206,24 @@ class _LearningWorkspaceScreenState
         Uri.parse(resolved),
         httpHeaders: headers,
       );
+      pendingVideoCtrl = videoCtrl;
       await videoCtrl.initialize();
+      videoInitialized = true;
+      if (!mounted || epoch != _playerEpoch) {
+        pendingVideoCtrl = null;
+        await videoCtrl.dispose();
+        return;
+      }
 
       if (seekSeconds != null && seekSeconds > 2) {
         final target = Duration(seconds: seekSeconds.round());
         if (target < videoCtrl.value.duration) {
           await videoCtrl.seekTo(target);
+          if (!mounted || epoch != _playerEpoch) {
+            pendingVideoCtrl = null;
+            await videoCtrl.dispose();
+            return;
+          }
         }
       }
 
@@ -214,18 +234,25 @@ class _LearningWorkspaceScreenState
         allowFullScreen: true,
         allowMuting: true,
       );
+      pendingChewieCtrl = chewieCtrl;
+
+      if (!mounted || epoch != _playerEpoch) {
+        pendingChewieCtrl = null;
+        pendingVideoCtrl = null;
+        chewieCtrl.dispose();
+        await videoCtrl.dispose();
+        return;
+      }
 
       videoCtrl.addListener(_onVideoTick);
+      _watchSyncTimer?.cancel();
       _watchSyncTimer = Timer.periodic(
         const Duration(seconds: 15),
         (_) => _syncWatchHistory(),
       );
 
-      if (!mounted) {
-        chewieCtrl.dispose();
-        videoCtrl.dispose();
-        return;
-      }
+      pendingVideoCtrl = null;
+      pendingChewieCtrl = null;
 
       setState(() {
         _videoController = videoCtrl;
@@ -239,7 +266,19 @@ class _LearningWorkspaceScreenState
         }
       });
     } catch (_) {
-      if (!mounted) return;
+      pendingChewieCtrl?.dispose();
+      final ctrlToDispose = pendingVideoCtrl;
+      pendingVideoCtrl = null;
+      if (ctrlToDispose != null) {
+        if (videoInitialized) {
+          await ctrlToDispose.dispose();
+        } else {
+          // If createWithOptions threw, video_player's _creatingCompleter
+          // never completes and awaiting dispose() would hang indefinitely.
+          unawaited(ctrlToDispose.dispose().catchError((_) {}));
+        }
+      }
+      if (!mounted || epoch != _playerEpoch) return;
       setState(() {
         _isInitializingVideo = false;
         _videoError = 'Could not stream this video natively. Try generating an AI Mentor video lesson.';

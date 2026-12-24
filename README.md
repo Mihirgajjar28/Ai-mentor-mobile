@@ -162,7 +162,7 @@ Flutter Mobile App (Android / iOS)
 ## Repository structure
 
 ```text
-ai_mentor/
+Ai-mentor-mobile/
 ├── .github/
 │   ├── ISSUE_TEMPLATE/        Bug report and feature request templates
 │   ├── workflows/build.yml    Test, Android APK/AAB, iOS IPA, and Draft Release CI
@@ -196,19 +196,19 @@ ai_mentor/
 
 Install the following before building locally:
 
-- **Flutter SDK** (`stable`, Dart `^3.14.0`) — verify with `flutter doctor`
-- **Android Studio / Android SDK** (API 21+, JDK 17) for Android builds
+- **Flutter SDK** on the `stable` channel with Dart `^3.14.0` (the constraint in `pubspec.yaml`) — verify with `flutter doctor -v`
+- **Android Studio and Android SDK** for Android builds. Use **JDK 21**, matching `.github/workflows/build.yml`; the app targets Java/Kotlin bytecode 17 and supports Android API 21+
 - **Xcode & CocoaPods** (macOS only) for iOS Simulator and `.ipa` builds
-- Running instance of the [UptoSkills AI Mentor Web & Backend](https://github.com/akash-gupta343/Ai_Mentor) (PostgreSQL, Node.js User API, and optional Python AI service)
+- Running instance of the [UptoSkills AI Mentor Web & Backend](https://github.com/Ridhesh927/Ai_Mentor) (PostgreSQL, Node.js User API, and optional Python AI service)
 
-## Repositories (`akash-gupta343`)
+## Project repositories
 
-Both repositories are hosted under [https://github.com/akash-gupta343](https://github.com/akash-gupta343):
+The mobile app is hosted at [`Ridhesh927/Ai-mentor-mobile`](https://github.com/Ridhesh927/Ai-mentor-mobile). Its companion website and backend are hosted separately:
 
 | Project | Repository | Role |
 | --- | --- | --- |
-| **Website & Backend** | [`akash-gupta343/Ai_Mentor`](https://github.com/akash-gupta343/Ai_Mentor) | React web platform, Node.js/Express API (`backend/`), PostgreSQL schema, and Python FastAPI AI service |
-| **Mobile App (This Repo)** | [`akash-gupta343/Ai-mentor-mobile`](https://github.com/akash-gupta343/Ai-mentor-mobile) | Official Flutter mobile application for Android & iOS |
+| **Website & Backend** | [`Ridhesh927/Ai_Mentor`](https://github.com/Ridhesh927/Ai_Mentor) | React web platform, Node.js/Express API (`backend/`), PostgreSQL schema, and Python FastAPI AI service |
+| **Mobile App (This Repo)** | [`Ridhesh927/Ai-mentor-mobile`](https://github.com/Ridhesh927/Ai-mentor-mobile) | Official Flutter mobile application for Android & iOS |
 
 ## Quick start
 
@@ -217,7 +217,7 @@ Both repositories are hosted under [https://github.com/akash-gupta343](https://g
 Clone the companion web & backend repository, configure PostgreSQL + environment variables, and start the backend API:
 
 ```bash
-git clone https://github.com/akash-gupta343/Ai_Mentor.git
+git clone https://github.com/Ridhesh927/Ai_Mentor.git
 cd Ai_Mentor/backend
 npm install
 # Configure .env (DATABASE_URL / PG*, JWT_SECRET, PORT=5050, optional Stripe/Razorpay/Firebase keys)
@@ -229,7 +229,7 @@ _(On macOS, running the User API on port `5050` avoids conflict with AirPlay Rec
 ### 2. Clone and set up the Flutter Mobile App (`Ai-mentor-mobile`)
 
 ```bash
-git clone https://github.com/akash-gupta343/Ai-mentor-mobile.git
+git clone https://github.com/Ridhesh927/Ai-mentor-mobile.git
 cd Ai-mentor-mobile
 flutter pub get
 ```
@@ -318,8 +318,8 @@ See [`.github/CONTRIBUTING.md`](./.github/CONTRIBUTING.md) for the complete GitH
 - [`.github/ISSUE_TEMPLATE/bug_report.md`](./.github/ISSUE_TEMPLATE/bug_report.md): mobile bug report template
 - [`.github/ISSUE_TEMPLATE/feature_request.md`](./.github/ISSUE_TEMPLATE/feature_request.md): mobile feature request template
 - [`.github/CODE_OF_CONDUCT.md`](./.github/CODE_OF_CONDUCT.md): community standards
-- [AI Mentor Mobile Repository](https://github.com/akash-gupta343/Ai-mentor-mobile): official Flutter client repository for Android & iOS
-- [AI Mentor Web & Backend Platform](https://github.com/akash-gupta343/Ai_Mentor): companion React web apps, Node.js APIs, and Python AI service
+- [AI Mentor Mobile Repository](https://github.com/Ridhesh927/Ai-mentor-mobile): official Flutter client repository for Android & iOS
+- [AI Mentor Web & Backend Platform](https://github.com/Ridhesh927/Ai_Mentor): companion React web apps, Node.js APIs, and Python AI service
 
 ## Contributing
 
@@ -327,4 +327,4 @@ Contributions should use a focused branch and pull request against `main` or `ma
 
 ## Project context
 
-**AI Mentor** is a product of **UptoSkills** (`com.uptoskills.ai_mentor`). This mobile client ([`Ai-mentor-mobile`](https://github.com/akash-gupta343/Ai-mentor-mobile)) accompanies the [UptoSkills AI Mentor web and backend platform](https://github.com/akash-gupta343/Ai_Mentor).
+**AI Mentor** is a product of **UptoSkills** (`com.uptoskills.ai_mentor`). This mobile client ([`Ai-mentor-mobile`](https://github.com/Ridhesh927/Ai-mentor-mobile)) accompanies the [UptoSkills AI Mentor web and backend platform](https://github.com/Ridhesh927/Ai_Mentor).

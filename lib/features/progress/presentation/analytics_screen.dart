@@ -95,11 +95,14 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextField(
+                 _ControllerDisposer(
                   controller: textController,
-                  decoration: const InputDecoration(
-                    labelText: 'Task goal',
-                    hintText: 'e.g. Finish Neural Networks Module 2',
+                  child: TextField(
+                    controller: textController,
+                    decoration: const InputDecoration(
+                      labelText: 'Task goal',
+                      hintText: 'e.g. Finish Neural Networks Module 2',
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -176,9 +179,42 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         ),
       ),
     );
-    textController.dispose();
+   
+  }
+  Future<void> _toggleTaskStatus(CalendarTaskModel task) async {
+    final next = task.status == 'Completed' ? 'Upcoming' : 'Completed';
+    try {
+      await ref
+          .read(progressRepositoryProvider)
+          .updateCalendarTask(id: task.id, status: next);
+      if (!mounted) return;
+      ref.invalidate(calendarTasksProvider);
+    } on ApiException catch (e) {
+      _showError(e.message);
+    } catch (e, st) {
+      debugPrint('Failed to update task: $e\n$st');
+      _showError('Could not update the task. Please try again.');
+    }
   }
 
+  Future<void> _deleteTask(CalendarTaskModel task) async {
+    try {
+      await ref.read(progressRepositoryProvider).deleteCalendarTask(task.id);
+      if (!mounted) return;
+      ref.invalidate(calendarTasksProvider);
+    } on ApiException catch (e) {
+      _showError(e.message);
+    } catch (e, st) {
+      debugPrint('Failed to delete task: $e\n$st');
+      _showError('Could not delete the task. Please try again.');
+    }
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
   @override
   Widget build(BuildContext context) {
     final analyticsAsync = ref.watch(analyticsProvider);
@@ -333,18 +369,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                         margin: const EdgeInsets.only(bottom: AppSpacing.sm),
                         child: ListTile(
                           leading: IconButton(
-                            onPressed: () async {
-                              final next = task.status == 'Completed'
-                                  ? 'Upcoming'
-                                  : 'Completed';
-                              await ref
-                                  .read(progressRepositoryProvider)
-                                  .updateCalendarTask(
-                                    id: task.id,
-                                    status: next,
-                                  );
-                              ref.invalidate(calendarTasksProvider);
-                            },
+                            onPressed: () => _toggleTaskStatus(task),
                             icon: Icon(
                               task.status == 'Completed'
                                   ? LucideIcons.circleCheck
@@ -373,12 +398,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                               ),
                               IconButton(
                                 tooltip: 'Delete',
-                                onPressed: () async {
-                                  await ref
-                                      .read(progressRepositoryProvider)
-                                      .deleteCalendarTask(task.id);
-                                  ref.invalidate(calendarTasksProvider);
-                                },
+                                onPressed: () => _deleteTask(task),
                                 icon: Icon(
                                   LucideIcons.trash2,
                                   size: 18,
@@ -531,4 +551,24 @@ class _SessionsChartCard extends StatelessWidget {
       ),
     );
   }
+}
+class _ControllerDisposer extends StatefulWidget {
+  const _ControllerDisposer({required this.controller, required this.child});
+
+  final TextEditingController controller;
+  final Widget child;
+
+  @override
+  State<_ControllerDisposer> createState() => _ControllerDisposerState();
+}
+
+class _ControllerDisposerState extends State<_ControllerDisposer> {
+  @override
+  void dispose() {
+    widget.controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

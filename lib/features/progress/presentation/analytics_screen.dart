@@ -330,10 +330,15 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Study Calendar Planner',
-                    style: Theme.of(context).textTheme.titleLarge,
+                  Expanded(
+                    child: Text(
+                      'Study Calendar Planner',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
                   ),
+                  const SizedBox(width: AppSpacing.sm),
                   FilledButton.icon(
                     onPressed: () => _openTaskSheet(),
                     icon: const Icon(LucideIcons.plus, size: 16),
@@ -446,7 +451,14 @@ class _MetricTile extends StatelessWidget {
               children: [
                 Icon(icon, size: 16, color: color),
                 const SizedBox(width: 6),
-                Text(label, style: Theme.of(context).textTheme.bodySmall),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -468,19 +480,34 @@ class _SessionsChartCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final now = DateTime.now();
-    final days = preset == '7d' ? 7 : 14;
+    final today = DateTime(now.year, now.month, now.day);
+    final days = switch (preset) {
+      '7d' => 7,
+      '30d' => 30,
+      'month' => DateTime(now.year, now.month + 1, 0).day,
+      _ => 7,
+    };
+    final barWidth = switch (preset) {
+      '7d' => 18.0,
+      '30d' || 'month' => 7.0,
+      _ => 18.0,
+    };
     final buckets = List<double>.filled(days, 0);
 
     for (final s in sessions) {
-      if (preset == 'month' &&
-          (s.date.month != now.month || s.date.year != now.year)) {
+      if (preset == 'month') {
+        if (s.date.year != now.year || s.date.month != now.month) {
+          continue;
+        }
+        final dayIndex = s.date.day - 1;
+        if (dayIndex >= 0 && dayIndex < days) {
+          buckets[dayIndex] += s.hours;
+        }
         continue;
       }
-      final diff = DateTime(
-        now.year,
-        now.month,
-        now.day,
-      ).difference(DateTime(s.date.year, s.date.month, s.date.day)).inDays;
+      final diff = today
+          .difference(DateTime(s.date.year, s.date.month, s.date.day))
+          .inDays;
       if (diff >= 0 && diff < days) {
         buckets[days - 1 - diff] += s.hours;
       }
@@ -534,7 +561,7 @@ class _SessionsChartCard extends StatelessWidget {
                       barRods: [
                         BarChartRodData(
                           toY: buckets[i],
-                          width: days > 7 ? 10 : 18,
+                          width: barWidth,
                           color: colors.actionBlue,
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(5),
